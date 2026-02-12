@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DNF强化器 - 给你旭旭宝宝的钞能力</title>
+    <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #0f0c29 0%, #1a1a2e 50%, #16213e 100%); min-height: 100vh; color: #fff; padding: 12px; }
+.container { max-width: 800px; margin: 0 auto; }
+.title { text-align: center; padding: 16px 0; background: linear-gradient(90deg, #f39c12, #e67e22, #f39c12); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 24px; font-weight: bold; text-shadow: 0 0 20px rgba(243, 156, 18, 0.5); }
+.subtitle { text-align: center; color: #aaa; font-size: 14px; margin-bottom: 16px; }
+.furnace-container { background: linear-gradient(180deg, #2d2d44 0%, #1a1a2e 100%); border: 3px solid #4a4a6a; border-radius: 12px; padding: 16px; padding-bottom: 16px; margin-bottom: 16px; position: relative; overflow: hidden; }
+.furnace { background: linear-gradient(180deg, #3d3d5c 0%, #2a2a3e 50%, #1f1f2f 100%); border: 4px solid #5a5a7a; border-radius: 8px; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; box-shadow: inset 0 0 30px rgba(0,0,0,0.5), 0 0 20px rgba(90, 90, 122, 0.3); }
+.furnace.shaking { animation: shake 0.1s infinite; }
+@keyframes shake { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-3px) rotate(-0.3deg); } 75% { transform: translateX(3px) rotate(0.3deg); } }
+.furnace-glow { position: absolute; bottom: 0; left: 0; right: 0; height: 60px; background: linear-gradient(0deg, rgba(243, 156, 18, 0.3) 0%, transparent 100%); pointer-events: none; }
+.furnace-weapon { font-size: 18px; color: #ffd700; margin-bottom: 10px; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+.furnace-result-area { position: relative; min-height: 50px; display: flex; align-items: center; justify-content: center; width: 100%; }
+.furnace-result { font-size: 28px; font-weight: bold; z-index: 2; position: relative; }
+.furnace-result.success { color: #ffd700; text-shadow: 0 0 20px rgba(255, 215, 0, 0.8), 0 0 40px rgba(255, 215, 0, 0.4); animation: glow 0.5s ease-in-out infinite alternate; }
+.furnace-result.fail { color: #8b0000; text-shadow: 0 0 20px rgba(139, 0, 0, 0.8); }
+@keyframes glow { from { text-shadow: 0 0 20px rgba(255, 215, 0, 0.8), 0 0 40px rgba(255, 215, 0, 0.4); } to { text-shadow: 0 0 30px rgba(255, 215, 0, 1), 0 0 60px rgba(255, 215, 0, 0.6); } }
+.danmu-container { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: center; z-index: 1; overflow: hidden; }
+.danmu { white-space: nowrap; font-size: 14px; font-weight: bold; line-height: 1.8; transform: translateX(70%); animation: danmuScroll 2.5s linear infinite; }
+.danmu:nth-child(2) { animation-delay: 0.3s; }
+@keyframes danmuScroll { 0% { transform: translateX(70%); } 100% { transform: translateX(-100%); } }
+.buttons { margin-top: 20px; }
+.btn { padding: 12px 24px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+.btn-enhance { padding: 16px 24px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-full { width: 100%; margin-bottom: 12px; }
+.btn-enhance { background: linear-gradient(180deg, #e74c3c 0%, #c0392b 100%); color: #fff; box-shadow: 0 4px 0 #922b21, 0 6px 10px rgba(0,0,0,0.3); }
+.btn-enhance:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 #922b21, 0 8px 15px rgba(0,0,0,0.3); }
+.btn-enhance:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #922b21, 0 3px 5px rgba(0,0,0,0.3); }
+.btn-add { background: linear-gradient(180deg, #27ae60 0%, #1e8449 100%); color: #fff; box-shadow: 0 4px 0 #145a32, 0 6px 10px rgba(0,0,0,0.3); }
+.btn-add:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-add:active:not(:disabled) { transform: translateY(2px); }
+.btn-reset { background: linear-gradient(180deg, #7f8c8d 0%, #5d6d7e 100%); color: #fff; box-shadow: 0 4px 0 #4a5568, 0 6px 10px rgba(0,0,0,0.3); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn-reset:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-reset:active:not(:disabled) { transform: translateY(2px); }
+.inventory-section { background: linear-gradient(180deg, #1f1f2f 0%, #16213e 100%); border: 2px solid #3a3a5a; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+.inventory-title { color: #f39c12; font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.inventory-title::before { content: '📦'; }
+.inventory { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.slot { background: rgba(30, 30, 50, 0.8); border: 1px solid #3a3a5a; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; cursor: pointer; position: relative; transition: all 0.2s; padding: 4px; overflow: hidden; min-height: 70px; }
+.slot:hover { border-color: #5a5a7a; background: rgba(50, 50, 70, 0.8); }
+.slot.selected { border: 2px solid #ffd700; box-shadow: 0 0 10px rgba(255, 215, 0, 0.5), inset 0 0 10px rgba(255, 215, 0, 0.2); }
+.slot.empty { cursor: default; }
+.slot.empty:hover { border-color: #3a3a5a; background: rgba(30, 30, 50, 0.8); }
+.slot-level { position: absolute; top: 2px; right: 4px; font-size: 11px; color: #ffd700; font-weight: bold; text-shadow: 1px 1px 2px #000; }
+.slot-name { font-size: 10px; color: #ccc; text-align: center; line-height: 1.3; word-break: break-word; overflow: hidden; margin-top: 16px; padding: 0 2px; }
+.slot.destroying { animation: destroy 0.5s ease-out forwards; }
+@keyframes destroy { 0% { transform: scale(1); opacity: 1; background: rgba(139, 0, 0, 0.5); } 50% { transform: scale(1.1); background: rgba(255, 0, 0, 0.8); } 100% { transform: scale(0); opacity: 0; } }
+.cost-section { background: linear-gradient(180deg, #2a1a1a 0%, #1a1a2e 100%); border: 2px solid #5a3a3a; border-radius: 8px; padding: 12px; margin-bottom: 16px; text-align: center; }
+.cost-title { color: #e74c3c; font-size: 16px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cost-title::before { content: '💰'; }
+.cost-value { font-size: 28px; font-weight: bold; color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+.history-section { background: linear-gradient(180deg, #1f1f2f 0%, #16213e 100%); border: 2px solid #3a3a5a; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+.history-title { color: #f39c12; font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.history-title::before { content: '📜'; }
+.history-list { max-height: 200px; overflow-y: auto; }
+.history-item { padding: 6px 8px; border-bottom: 1px solid #2a2a4a; font-size: 13px; }
+.history-item:last-child { border-bottom: none; }
+.history-item.success { color: #2ecc71; }
+.history-item.fail { color: #e74c3c; }
+.mode-section { display: flex; flex-direction: row; gap: 8px; padding: 12px; background: rgba(30, 30, 50, 0.5); border-radius: 8px; }
+.mode-btn { padding: 10px 8px; font-size: 12px; font-weight: bold; border: 2px solid #4a4a6a; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: transparent; color: #aaa; flex: 1; text-align: center; }
+.mode-btn.active { border-color: #f39c12; color: #f39c12; background: rgba(243, 156, 18, 0.1); box-shadow: 0 0 10px rgba(243, 156, 18, 0.3); }
+.mode-btn:hover:not(.active) { border-color: #5a5a7a; color: #ccc; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #1a1a2e; }
+::-webkit-scrollbar-thumb { background: #4a4a6a; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #5a5a7a; }
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+.modal-overlay.show { display: flex; }
+.modal-content { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border: 2px solid #f39c12; border-radius: 16px; padding: 24px; max-width: 320px; width: 100%; text-align: center; }
+.modal-title { font-size: 18px; font-weight: bold; color: #f39c12; margin-bottom: 12px; }
+.modal-text { font-size: 14px; color: #ccc; margin-bottom: 20px; line-height: 1.6; }
+.modal-buttons { display: flex; gap: 12px; }
+.modal-btn { flex: 1; padding: 12px; font-size: 14px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; transition: all 0.3s ease; }
+.modal-btn.cancel { background: #444; color: #fff; }
+.modal-btn.cancel:hover { background: #555; }
+.modal-btn.confirm { background: #e74c3c; color: #fff; }
+.modal-btn.confirm:hover { background: #c0392b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🔥 DNF强化器 🔥</h1>
+        <p class="subtitle">给你旭旭宝宝的钞能力，你能否也+19？</p>
+
+        <div class="cost-section">
+            <div class="cost-title">已消耗成本</div>
+            <div class="cost-value"><span id="totalCost">0</span> 元</div>
+        </div>
+
+        <div class="furnace-container">
+            <div class="furnace" id="furnace">
+                <div class="furnace-glow"></div>
+                <div class="furnace-weapon" id="furnaceWeapon">请选择武器</div>
+                <div class="furnace-result-area">
+                    <div class="danmu-container" id="danmuContainer"></div>
+                    <div class="furnace-result" id="furnaceResult"></div>
+                </div>
+            </div>
+            <div class="buttons">
+                <button class="btn btn-enhance btn-full" id="btnEnhance" onclick="enhance()" disabled>强化</button>
+            </div>
+        </div>
+
+        <div class="inventory-section">
+            <div class="inventory-title">背包 (<span id="inventoryCount">0</span>/<span>25</span>)</div>
+            <div class="inventory" id="inventory"></div>
+            <button class="btn btn-add btn-full" id="btnAdd" onclick="addWeapons()" style="margin-top: 12px; margin-bottom: 0;">补充武器</button>
+        </div>
+
+        <div class="history-section">
+            <div class="history-title">游玩记录</div>
+            <div class="history-list" id="historyList"></div>
+        </div>
+
+        <button class="btn btn-reset btn-full" onclick="showResetModal()" style="margin-bottom: 12px;">重置游戏</button>
+
+        <div class="mode-section">
+            <button class="mode-btn active" id="modeNormal" onclick="setGameMode('normal')">DNF真实概率</button>
+            <button class="mode-btn" id="modePad" onclick="setGameMode('pad')">垫子模式</button>
+            <button class="mode-btn" id="modeGM" onclick="setGameMode('gm')">GM模式</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="resetModal">
+        <div class="modal-content">
+            <div class="modal-title">确认重置</div>
+            <div class="modal-text">重置后将清空所有游戏记录，背包恢复为初始武器。确定要重置吗？</div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="hideResetModal()">取消</button>
+                <button class="modal-btn confirm" onclick="confirmResetGame()">确认重置</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+const WEAPON_LIST = ["无影剑 - 艾雷诺", "流光星陨刀", "逸龙剑 - 抉择", "屠戮之刃", "裁决刃 - 国殇", "魔剑 - 阿波菲斯", "泰拉石巨剑", "光炎剑 - 烈日裁决", "子午七星剑", "裂创心灵之刃", "十字斩刀 - 者", "双龙魔影剑", "万仞圣光剑", "残香之刀", "征服者之翼", "狂龙之怒", "细雪之舞", "邪灵饮血剑", "雷神闪影", "血舞旋月刀"];
+const DANMU_COLORS = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#ff9ff3', '#ffffff'];
+const CONFIG = { INVENTORY_SIZE: 25, INITIAL_LEVEL: 12, SUCCESS_RATE: 0.22, GM_MULTIPLIER: 2, PAD_BONUS: 0.05, ENHANCE_DURATION: 2000, DESTROY_DURATION: 500, ADD_WEAPON_COUNT: 10, ADD_WEAPON_LEVEL: 12, BASE_COST: 295, COST_MULTIPLIER: 4.55, STORAGE_KEY: 'dnf_enhance_game_data' };
+const INITIAL_WEAPONS = [{ name: "无影剑 - 艾雷诺", level: 15 }, { name: "流光星陨刀", level: 15 }, { name: "双龙魔影剑", level: 15 }];
+
+let gameState = { inventory: [], history: [], gameMode: 'normal', selectedIndex: -1, isEnhancing: false, totalCost: 0, padBonus: 0 };
+
+function getRandomWeapon() { return WEAPON_LIST[Math.floor(Math.random() * WEAPON_LIST.length)]; }
+function isEnhanceSuccess() {
+    let rate = CONFIG.SUCCESS_RATE;
+    if (gameState.gameMode === 'gm') {
+        rate = CONFIG.SUCCESS_RATE * CONFIG.GM_MULTIPLIER;
+    } else if (gameState.gameMode === 'pad') {
+        rate = CONFIG.SUCCESS_RATE + gameState.padBonus;
+    }
+    return Math.random() < rate;
+}
+function calculateCost(level) { return Math.floor(CONFIG.BASE_COST * Math.pow(CONFIG.COST_MULTIPLIER, level - CONFIG.INITIAL_LEVEL)); }
+function formatNumber(num) { return num.toLocaleString('zh-CN'); }
+
+function saveData() {
+    const data = { inventory: gameState.inventory, history: gameState.history, gameMode: gameState.gameMode, totalCost: gameState.totalCost, padBonus: gameState.padBonus };
+    localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(data));
+}
+
+function loadData() {
+    const saved = localStorage.getItem(CONFIG.STORAGE_KEY);
+    if (saved) {
+        const data = JSON.parse(saved);
+        gameState.inventory = data.inventory || [];
+        gameState.history = data.history || [];
+        gameState.gameMode = data.gameMode || 'normal';
+        gameState.totalCost = data.totalCost || 0;
+        gameState.padBonus = data.padBonus || 0;
+    } else {
+        gameState.inventory = [...INITIAL_WEAPONS];
+        gameState.history = [];
+        gameState.gameMode = 'normal';
+        gameState.totalCost = 0;
+        gameState.padBonus = 0;
+    }
+    gameState.selectedIndex = -1;
+    gameState.isEnhancing = false;
+}
+
+function renderCost() {
+    document.getElementById('totalCost').textContent = formatNumber(gameState.totalCost);
+}
+
+function renderInventory() {
+    const container = document.getElementById('inventory');
+    container.innerHTML = '';
+    for (let i = 0; i < CONFIG.INVENTORY_SIZE; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'slot' + (i === gameState.selectedIndex ? ' selected' : '') + (i >= gameState.inventory.length ? ' empty' : '');
+        if (i < gameState.inventory.length) {
+            const weapon = gameState.inventory[i];
+            slot.innerHTML = `<span class="slot-level">+${weapon.level}</span><span class="slot-name">${weapon.name}</span>`;
+            slot.onclick = () => selectWeapon(i);
+        }
+        container.appendChild(slot);
+    }
+    document.getElementById('inventoryCount').textContent = gameState.inventory.length;
+    updateButtons();
+}
+
+function renderHistory() {
+    const container = document.getElementById('historyList');
+    container.innerHTML = gameState.history.map(item => {
+        const isSuccess = item.includes('成功');
+        return `<div class="history-item ${isSuccess ? 'success' : 'fail'}">${item}</div>`;
+    }).join('');
+}
+
+function renderMode() {
+    document.getElementById('modeNormal').className = 'mode-btn' + (gameState.gameMode === 'normal' ? ' active' : '');
+    document.getElementById('modeGM').className = 'mode-btn' + (gameState.gameMode === 'gm' ? ' active' : '');
+    document.getElementById('modePad').className = 'mode-btn' + (gameState.gameMode === 'pad' ? ' active' : '');
+}
+
+function updateButtons() {
+    const hasSelection = gameState.selectedIndex >= 0 && gameState.selectedIndex < gameState.inventory.length;
+    document.getElementById('btnEnhance').disabled = !hasSelection || gameState.isEnhancing;
+    document.getElementById('btnAdd').disabled = gameState.inventory.length >= CONFIG.INVENTORY_SIZE || gameState.isEnhancing;
+}
+
+function updateFurnaceWeapon() {
+    const el = document.getElementById('furnaceWeapon');
+    if (gameState.selectedIndex >= 0 && gameState.selectedIndex < gameState.inventory.length) {
+        const weapon = gameState.inventory[gameState.selectedIndex];
+        el.textContent = `+${weapon.level} ${weapon.name}`;
+    } else {
+        el.textContent = '请选择武器';
+    }
+}
+
+function selectWeapon(index) {
+    if (gameState.isEnhancing) return;
+    if (gameState.selectedIndex === index) {
+        gameState.selectedIndex = -1;
+    } else {
+        gameState.selectedIndex = index;
+    }
+    renderInventory();
+    updateFurnaceWeapon();
+    document.getElementById('furnaceResult').textContent = '';
+    document.getElementById('furnaceResult').className = 'furnace-result';
+}
+
+function addWeapons() {
+    if (gameState.isEnhancing) return;
+    const emptySlots = CONFIG.INVENTORY_SIZE - gameState.inventory.length;
+    const toAdd = Math.min(CONFIG.ADD_WEAPON_COUNT, emptySlots);
+    for (let i = 0; i < toAdd; i++) {
+        gameState.inventory.push({ name: getRandomWeapon(), level: CONFIG.ADD_WEAPON_LEVEL });
+    }
+    saveData();
+    renderInventory();
+}
+
+const DANMU_TEXTS = [
+    '太对了哥！哥太对！太对了哥！哥太对！太对了哥！哥太对！',
+    '666666！放手一搏吧 别顾虑太多！'
+];
+
+function playDanmu() {
+    const container = document.getElementById('danmuContainer');
+    container.innerHTML = '';
+    DANMU_TEXTS.forEach((text, index) => {
+        const danmu = document.createElement('div');
+        danmu.className = 'danmu';
+        danmu.textContent = text;
+        danmu.style.color = DANMU_COLORS[Math.floor(Math.random() * DANMU_COLORS.length)];
+        container.appendChild(danmu);
+    });
+}
+
+function stopDanmu() {
+    document.getElementById('danmuContainer').innerHTML = '';
+}
+
+function enhance() {
+    if (gameState.isEnhancing) return;
+    if (gameState.selectedIndex < 0 || gameState.selectedIndex >= gameState.inventory.length) return;
+
+    gameState.isEnhancing = true;
+    updateButtons();
+
+    const weapon = gameState.inventory[gameState.selectedIndex];
+    const targetLevel = weapon.level + 1;
+    const furnace = document.getElementById('furnace');
+    const resultEl = document.getElementById('furnaceResult');
+
+    furnace.classList.add('shaking');
+    resultEl.textContent = '';
+    resultEl.className = 'furnace-result';
+    playDanmu();
+
+    setTimeout(() => {
+        furnace.classList.remove('shaking');
+        stopDanmu();
+
+        const success = isEnhanceSuccess();
+        const record = `玩家旭旭宝宝强化 +${targetLevel} ${weapon.name} ${success ? '成功' : '失败'}`;
+        gameState.history.unshift(record);
+
+        if (success) {
+            resultEl.textContent = '强化成功！';
+            resultEl.className = 'furnace-result success';
+            weapon.level = targetLevel;
+            if (gameState.gameMode === 'pad') {
+                gameState.padBonus = 0;
+            }
+            updateFurnaceWeapon();
+            gameState.isEnhancing = false;
+            updateButtons();
+            saveData();
+            renderInventory();
+            renderHistory();
+            renderMode();
+        } else {
+            resultEl.textContent = '强化失败！';
+            resultEl.className = 'furnace-result fail';
+            if (gameState.gameMode === 'pad') {
+                gameState.padBonus += CONFIG.PAD_BONUS;
+            }
+
+            const slots = document.querySelectorAll('.slot');
+            const slot = slots[gameState.selectedIndex];
+            if (slot) {
+                slot.classList.add('destroying');
+            }
+
+            setTimeout(() => {
+                gameState.totalCost += calculateCost(weapon.level);
+                gameState.inventory.splice(gameState.selectedIndex, 1);
+                gameState.selectedIndex = -1;
+                gameState.isEnhancing = false;
+                updateFurnaceWeapon();
+                updateButtons();
+                saveData();
+                renderInventory();
+                renderHistory();
+                renderCost();
+                renderMode();
+            }, CONFIG.DESTROY_DURATION);
+        }
+    }, CONFIG.ENHANCE_DURATION);
+}
+
+function showResetModal() {
+    document.getElementById('resetModal').classList.add('show');
+}
+
+function hideResetModal() {
+    document.getElementById('resetModal').classList.remove('show');
+}
+
+function confirmResetGame() {
+    localStorage.removeItem(CONFIG.STORAGE_KEY);
+    gameState.inventory = [...INITIAL_WEAPONS];
+    gameState.history = [];
+    gameState.gameMode = 'normal';
+    gameState.selectedIndex = -1;
+    gameState.isEnhancing = false;
+    gameState.totalCost = 0;
+    gameState.padBonus = 0;
+    saveData();
+    renderInventory();
+    renderHistory();
+    renderMode();
+    renderCost();
+    updateFurnaceWeapon();
+    document.getElementById('furnaceResult').textContent = '';
+    document.getElementById('furnaceResult').className = 'furnace-result';
+    hideResetModal();
+}
+
+function setGameMode(mode) {
+    if (gameState.isEnhancing) return;
+    gameState.gameMode = mode;
+    if (mode !== 'pad') {
+        gameState.padBonus = 0;
+    }
+    saveData();
+    renderMode();
+}
+
+function initGame() {
+    loadData();
+    renderInventory();
+    renderHistory();
+    renderMode();
+    renderCost();
+    updateFurnaceWeapon();
+}
+
+initGame();
+    </script>
+</body>
+</html>
